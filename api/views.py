@@ -21,6 +21,7 @@ def getRoutes(request):
         {'Endpoint': '/notes/<id>/', 'method': 'GET', 'description': 'Get single note'},
         {'Endpoint': '/notes/<id>/update/', 'method': 'PUT', 'description': 'Update note'},
         {'Endpoint': '/notes/<id>/delete/', 'method': 'DELETE', 'description': 'Delete note'},
+        {'Endpoint': '/notes/<id>/duplicate/', 'method': 'POST', 'description': 'Duplicate note'},
         {'Endpoint': '/tags/', 'method': 'GET', 'description': 'List all tags'},
         {'Endpoint': '/tags/create/', 'method': 'POST', 'description': 'Create tag'},
     ]
@@ -84,6 +85,16 @@ def createNote(request):
     if serializer.is_valid():
         serializer.save()
     return Response(serializer.data)
+
+
+@api_view(['POST'])
+def duplicateNote(request, pk):
+    original = Note.objects.get(id=pk)
+    note = Note.objects.create(body=original.body)
+    if original.tags.exists():
+        note.tags.set(original.tags.all())
+    serializer = NoteSerializer(note)
+    return Response(serializer.data, status=201)
 
 
 @api_view(['GET'])
