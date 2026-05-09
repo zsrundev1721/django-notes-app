@@ -15,7 +15,7 @@ class NoteSerializer(ModelSerializer):
 
     class Meta:
         model = Note
-        fields = ['id', 'body', 'updated', 'created', 'pinned', 'is_active', 'tags', 'tag_ids']
+        fields = ['id', 'body', 'updated', 'created', 'pinned', 'favorited', 'is_active', 'tags', 'tag_ids']
 
     def create(self, validated_data):
         tag_ids = validated_data.pop('tag_ids', [])

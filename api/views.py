@@ -24,6 +24,7 @@ def getRoutes(request):
         {'Endpoint': '/notes/<id>/delete/', 'method': 'DELETE', 'description': 'Soft delete (move to trash)'},
         {'Endpoint': '/notes/<id>/duplicate/', 'method': 'POST', 'description': 'Duplicate note'},
         {'Endpoint': '/notes/<id>/restore/', 'method': 'POST', 'description': 'Restore from trash'},
+        {'Endpoint': '/notes/<id>/favorite/', 'method': 'POST', 'description': 'Toggle favorite'},
         {'Endpoint': '/tags/', 'method': 'GET', 'description': 'List all tags'},
         {'Endpoint': '/tags/create/', 'method': 'POST', 'description': 'Create tag'},
     ]
@@ -71,6 +72,15 @@ def updateNote(request, pk):
     serializer = NoteSerializer(instance=note, data=request.data, partial=True)
     if serializer.is_valid():
         serializer.save()
+    return Response(serializer.data)
+
+
+@api_view(['POST'])
+def favoriteNote(request, pk):
+    note = Note.objects.get(id=pk)
+    note.favorited = not note.favorited
+    note.save()
+    serializer = NoteSerializer(note)
     return Response(serializer.data)
 
 
