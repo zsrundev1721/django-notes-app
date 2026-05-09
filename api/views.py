@@ -1,5 +1,6 @@
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
+from django.db.models import Q
 from .serializers import NoteSerializer, TagSerializer
 from .models import Note, Tag
 
@@ -8,6 +9,7 @@ from .models import Note, Tag
 def getRoutes(request):
     routes = [
         {'Endpoint': '/notes/', 'method': 'GET', 'description': 'Returns notes list'},
+        {'Endpoint': '/notes/search/', 'method': 'GET', 'description': 'Search notes by body text'},
         {'Endpoint': '/notes/create/', 'method': 'POST', 'description': 'Create note'},
         {'Endpoint': '/notes/<id>/', 'method': 'GET', 'description': 'Get single note'},
         {'Endpoint': '/notes/<id>/update/', 'method': 'PUT', 'description': 'Update note'},
@@ -53,6 +55,16 @@ def createNote(request):
     serializer = NoteSerializer(data=request.data)
     if serializer.is_valid():
         serializer.save()
+    return Response(serializer.data)
+
+
+@api_view(['GET'])
+def searchNotes(request):
+    q = request.query_params.get('q', '').strip()
+    if not q:
+        return Response({'error': '请提供搜索关键词 q'}, status=400)
+    notes = Note.objects.filter(body__icontains=q).order_by('-created')
+    serializer = NoteSerializer(notes, many=True)
     return Response(serializer.data)
 
 
