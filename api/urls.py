@@ -7,6 +7,7 @@ urlpatterns = [
     path('notes/<str:pk>/update/', updateNote, name="update-note"),
     path('notes/<str:pk>/delete/', deleteNote, name="delete-note"),
     path('notes/<str:pk>/duplicate/', duplicateNote, name="duplicate-note"),
+    path('notes/<str:pk>/restore/', restoreNote, name="restore-note"),
     path('notes/search/', searchNotes, name="search-notes"),
     path('notes/create/', createNote, name="create-note"),
     path('notes/<str:pk>/', getNote, name="note"),

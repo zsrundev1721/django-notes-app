@@ -20,8 +20,9 @@ def getRoutes(request):
         {'Endpoint': '/notes/create/', 'method': 'POST', 'description': 'Create note'},
         {'Endpoint': '/notes/<id>/', 'method': 'GET', 'description': 'Get single note'},
         {'Endpoint': '/notes/<id>/update/', 'method': 'PUT', 'description': 'Update note'},
-        {'Endpoint': '/notes/<id>/delete/', 'method': 'DELETE', 'description': 'Delete note'},
+        {'Endpoint': '/notes/<id>/delete/', 'method': 'DELETE', 'description': 'Soft delete (move to trash)'},
         {'Endpoint': '/notes/<id>/duplicate/', 'method': 'POST', 'description': 'Duplicate note'},
+        {'Endpoint': '/notes/<id>/restore/', 'method': 'POST', 'description': 'Restore from trash'},
         {'Endpoint': '/tags/', 'method': 'GET', 'description': 'List all tags'},
         {'Endpoint': '/tags/create/', 'method': 'POST', 'description': 'Create tag'},
     ]
@@ -32,7 +33,7 @@ ALLOWED_ORDERING = ['created', 'updated', '-created', '-updated']
 
 @api_view(['GET'])
 def getNotes(request):
-    notes = Note.objects.all()
+    notes = Note.objects.filter(is_active=True)
     ordering = request.query_params.get('ordering', '-created')
     if ordering in ALLOWED_ORDERING:
         notes = notes.order_by('-pinned', ordering)
@@ -75,8 +76,18 @@ def updateNote(request, pk):
 @api_view(['DELETE'])
 def deleteNote(request, pk):
     note = Note.objects.get(id=pk)
-    note.delete()
-    return Response('Note was deleted!')
+    note.is_active = False
+    note.save()
+    return Response('Note was moved to trash!')
+
+
+@api_view(['POST'])
+def restoreNote(request, pk):
+    note = Note.objects.get(id=pk)
+    note.is_active = True
+    note.save()
+    serializer = NoteSerializer(note)
+    return Response(serializer.data)
 
 
 @api_view(['POST'])
