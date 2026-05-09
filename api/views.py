@@ -17,6 +17,7 @@ def getRoutes(request):
     routes = [
         {'Endpoint': '/notes/', 'method': 'GET', 'description': 'Returns paginated notes list (page, page_size, tag, start, end, ordering params)'},
         {'Endpoint': '/notes/search/', 'method': 'GET', 'description': 'Search notes by body text'},
+        {'Endpoint': '/notes/batch-delete/', 'method': 'POST', 'description': 'Batch delete notes by IDs'},
         {'Endpoint': '/notes/create/', 'method': 'POST', 'description': 'Create note'},
         {'Endpoint': '/notes/<id>/', 'method': 'GET', 'description': 'Get single note'},
         {'Endpoint': '/notes/<id>/update/', 'method': 'PUT', 'description': 'Update note'},
@@ -106,6 +107,15 @@ def duplicateNote(request, pk):
         note.tags.set(original.tags.all())
     serializer = NoteSerializer(note)
     return Response(serializer.data, status=201)
+
+
+@api_view(['POST'])
+def batchDeleteNotes(request):
+    ids = request.data.get('ids', [])
+    if not ids:
+        return Response({'error': '请提供笔记ID列表'}, status=400)
+    count = Note.objects.filter(id__in=ids, is_active=True).update(is_active=False)
+    return Response({'deleted': count})
 
 
 @api_view(['GET'])
