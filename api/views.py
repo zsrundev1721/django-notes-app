@@ -15,7 +15,7 @@ class NotesPagination(PageNumberPagination):
 @api_view(['GET'])
 def getRoutes(request):
     routes = [
-        {'Endpoint': '/notes/', 'method': 'GET', 'description': 'Returns paginated notes list (page, page_size params)'},
+        {'Endpoint': '/notes/', 'method': 'GET', 'description': 'Returns paginated notes list (page, page_size, tag params)'},
         {'Endpoint': '/notes/search/', 'method': 'GET', 'description': 'Search notes by body text'},
         {'Endpoint': '/notes/create/', 'method': 'POST', 'description': 'Create note'},
         {'Endpoint': '/notes/<id>/', 'method': 'GET', 'description': 'Get single note'},
@@ -30,6 +30,9 @@ def getRoutes(request):
 @api_view(['GET'])
 def getNotes(request):
     notes = Note.objects.all().order_by('-created')
+    tag_id = request.query_params.get('tag')
+    if tag_id:
+        notes = notes.filter(tags__id=tag_id)
     paginator = NotesPagination()
     page = paginator.paginate_queryset(notes, request)
     if page is not None:
