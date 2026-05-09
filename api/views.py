@@ -1,14 +1,21 @@
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
+from rest_framework.pagination import PageNumberPagination
 from django.db.models import Q
 from .serializers import NoteSerializer, TagSerializer
 from .models import Note, Tag
 
 
+class NotesPagination(PageNumberPagination):
+    page_size = 10
+    page_size_query_param = 'page_size'
+    max_page_size = 100
+
+
 @api_view(['GET'])
 def getRoutes(request):
     routes = [
-        {'Endpoint': '/notes/', 'method': 'GET', 'description': 'Returns notes list'},
+        {'Endpoint': '/notes/', 'method': 'GET', 'description': 'Returns paginated notes list (page, page_size params)'},
         {'Endpoint': '/notes/search/', 'method': 'GET', 'description': 'Search notes by body text'},
         {'Endpoint': '/notes/create/', 'method': 'POST', 'description': 'Create note'},
         {'Endpoint': '/notes/<id>/', 'method': 'GET', 'description': 'Get single note'},
@@ -23,6 +30,11 @@ def getRoutes(request):
 @api_view(['GET'])
 def getNotes(request):
     notes = Note.objects.all().order_by('-created')
+    paginator = NotesPagination()
+    page = paginator.paginate_queryset(notes, request)
+    if page is not None:
+        serializer = NoteSerializer(page, many=True)
+        return paginator.get_paginated_response(serializer.data)
     serializer = NoteSerializer(notes, many=True)
     return Response(serializer.data)
 
