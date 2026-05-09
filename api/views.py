@@ -15,7 +15,7 @@ class NotesPagination(PageNumberPagination):
 @api_view(['GET'])
 def getRoutes(request):
     routes = [
-        {'Endpoint': '/notes/', 'method': 'GET', 'description': 'Returns paginated notes list (page, page_size, tag, start, end params)'},
+        {'Endpoint': '/notes/', 'method': 'GET', 'description': 'Returns paginated notes list (page, page_size, tag, start, end, ordering params)'},
         {'Endpoint': '/notes/search/', 'method': 'GET', 'description': 'Search notes by body text'},
         {'Endpoint': '/notes/create/', 'method': 'POST', 'description': 'Create note'},
         {'Endpoint': '/notes/<id>/', 'method': 'GET', 'description': 'Get single note'},
@@ -27,9 +27,16 @@ def getRoutes(request):
     return Response(routes)
 
 
+ALLOWED_ORDERING = ['created', 'updated', '-created', '-updated']
+
 @api_view(['GET'])
 def getNotes(request):
-    notes = Note.objects.all().order_by('-pinned', '-created')
+    notes = Note.objects.all()
+    ordering = request.query_params.get('ordering', '-created')
+    if ordering in ALLOWED_ORDERING:
+        notes = notes.order_by('-pinned', ordering)
+    else:
+        notes = notes.order_by('-pinned', '-created')
     tag_id = request.query_params.get('tag')
     if tag_id:
         notes = notes.filter(tags__id=tag_id)
