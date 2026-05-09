@@ -13,6 +13,7 @@ class Note(models.Model):
     body = models.TextField(null=True, blank=True)
     updated = models.DateTimeField(auto_now=True)
     created = models.DateTimeField(auto_now_add=True)
+    pinned = models.BooleanField(default=False)
     tags = models.ManyToManyField(Tag, blank=True, related_name='notes')
 
     def __str__(self):

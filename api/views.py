@@ -29,7 +29,7 @@ def getRoutes(request):
 
 @api_view(['GET'])
 def getNotes(request):
-    notes = Note.objects.all().order_by('-created')
+    notes = Note.objects.all().order_by('-pinned', '-created')
     tag_id = request.query_params.get('tag')
     if tag_id:
         notes = notes.filter(tags__id=tag_id)
