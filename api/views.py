@@ -1,46 +1,22 @@
-from django.shortcuts import render
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
-from .serializers import NoteSerializer
-from .models import Note
+from .serializers import NoteSerializer, TagSerializer
+from .models import Note, Tag
 
-# Create your views here.
 
 @api_view(['GET'])
 def getRoutes(request):
     routes = [
-        {
-            'Endpoint': '/notes/',
-            'method': 'GET',
-            'body': None,
-            'description': 'Returns an array of notes'
-        },
-        {
-            'Endpoint': '/notes/id',
-            'method': 'GET',
-            'body': None,
-            'description': 'Returns a single note object'
-        },
-        {
-            'Endpoint': '/notes/create/',
-            'method': 'POST',
-            'body': {'body': ""},
-            'description': 'Creates new note with data sent in post request'
-        },
-        {
-            'Endpoint': '/notes/id/update/',
-            'method': 'PUT',
-            'body': {'body': ""},
-            'description': 'Creates an existing note with data sent in post request'
-        },
-        {
-            'Endpoint': '/notes/id/delete/',
-            'method': 'DELETE',
-            'body': None,
-            'description': 'Deletes and exiting note'
-        },
+        {'Endpoint': '/notes/', 'method': 'GET', 'description': 'Returns notes list'},
+        {'Endpoint': '/notes/create/', 'method': 'POST', 'description': 'Create note'},
+        {'Endpoint': '/notes/<id>/', 'method': 'GET', 'description': 'Get single note'},
+        {'Endpoint': '/notes/<id>/update/', 'method': 'PUT', 'description': 'Update note'},
+        {'Endpoint': '/notes/<id>/delete/', 'method': 'DELETE', 'description': 'Delete note'},
+        {'Endpoint': '/tags/', 'method': 'GET', 'description': 'List all tags'},
+        {'Endpoint': '/tags/create/', 'method': 'POST', 'description': 'Create tag'},
     ]
     return Response(routes)
+
 
 @api_view(['GET'])
 def getNotes(request):
@@ -48,19 +24,22 @@ def getNotes(request):
     serializer = NoteSerializer(notes, many=True)
     return Response(serializer.data)
 
+
 @api_view(['GET'])
 def getNote(request, pk):
     note = Note.objects.get(id=pk)
     serializer = NoteSerializer(note, many=False)
     return Response(serializer.data)
 
+
 @api_view(['PUT'])
 def updateNote(request, pk):
     note = Note.objects.get(id=pk)
-    serializer = NoteSerializer(instance=note, data=request.data)
+    serializer = NoteSerializer(instance=note, data=request.data, partial=True)
     if serializer.is_valid():
         serializer.save()
     return Response(serializer.data)
+
 
 @api_view(['DELETE'])
 def deleteNote(request, pk):
@@ -68,11 +47,27 @@ def deleteNote(request, pk):
     note.delete()
     return Response('Note was deleted!')
 
+
 @api_view(['POST'])
 def createNote(request):
-    data = request.data
-    note = Note.objects.create(
-        body=data['body']
-    )
-    serializer = NoteSerializer(note, many=False)
+    serializer = NoteSerializer(data=request.data)
+    if serializer.is_valid():
+        serializer.save()
     return Response(serializer.data)
+
+
+@api_view(['GET'])
+def listTags(request):
+    tags = Tag.objects.all().order_by('-created')
+    serializer = TagSerializer(tags, many=True)
+    return Response(serializer.data)
+
+
+@api_view(['POST'])
+def createTag(request):
+    name = request.data.get('name', '').strip()
+    if not name:
+        return Response({'error': '标签名称不能为空'}, status=400)
+    tag, created = Tag.objects.get_or_create(name=name)
+    serializer = TagSerializer(tag)
+    return Response(serializer.data, status=201)
